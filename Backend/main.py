@@ -1,4 +1,6 @@
 
+import os
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -31,28 +33,51 @@ app = FastAPI(
 )
 
 
+# ==========================================
+# CONFIGURACIÓN CORS
+# ==========================================
+
+frontend_url = os.getenv("FRONTEND_URL", "")
+
+origenes_permitidos = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+# Permitir el dominio del frontend publicado
+if frontend_url:
+    origenes_adicionales = [
+        origen.strip().rstrip("/")
+        for origen in frontend_url.split(",")
+        if origen.strip()
+    ]
+
+    origenes_permitidos.extend(origenes_adicionales)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=origenes_permitidos,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+# ==========================================
+# CREACIÓN DE TABLAS Y SERVICIOS INICIALES
+# ==========================================
+
 @app.on_event("startup")
 def crear_tablas():
-    # Crear las tablas que todavía no existen
+
     Base.metadata.create_all(bind=engine)
 
-    # Insertar servicios iniciales únicamente si no hay registros
     db = SessionLocal()
 
     try:
         if db.query(Servicio).count() == 0:
+
             servicios_iniciales = [
                 Servicio(
                     nombre="Asesoría personalizada de maquillaje",
@@ -143,7 +168,10 @@ def crear_tablas():
         db.close()
 
 
-# Registrar rutas
+# ==========================================
+# REGISTRO DE RUTAS
+# ==========================================
+
 app.include_router(auth_router)
 app.include_router(pedido_router)
 app.include_router(productos_router)
@@ -153,6 +181,10 @@ app.include_router(empleados_router)
 app.include_router(servicios_router)
 
 
+# ==========================================
+# RUTA PRINCIPAL
+# ==========================================
+
 @app.get("/")
 def inicio():
     return {
@@ -161,8 +193,13 @@ def inicio():
     }
 
 
+# ==========================================
+# COMPROBAR CONEXIÓN CON NEON
+# ==========================================
+
 @app.get("/health/db")
 def comprobar_base_datos():
+
     try:
         with engine.connect() as conexion:
             conexion.execute(text("SELECT 1"))
