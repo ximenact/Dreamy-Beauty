@@ -1,5 +1,5 @@
 
-import { createContext, useEffect, useState } from 'react'
+import { createContext, useEffect, useRef, useState } from 'react'
 
 export const CartContext = createContext()
 
@@ -13,59 +13,75 @@ export function CartProvider({ children }) {
     }
   })
 
+  // Mantiene siempre la versión más reciente del carrito
+  const cartRef = useRef(cart)
+
   useEffect(() => {
     localStorage.setItem('dreamy-beauty-cart', JSON.stringify(cart))
+    cartRef.current = cart
   }, [cart])
+
+  // Actualizar el carrito sin utilizar cantidades desactualizadas
+  const actualizarCarrito = (nuevoCarrito) => {
+    cartRef.current = nuevoCarrito
+    setCart(nuevoCarrito)
+  }
 
   // AGREGAR PRODUCTO VALIDANDO EL STOCK
   const addToCart = (product) => {
     const stock = Number(product.stock)
 
-    if (!Number.isFinite(stock) || stock <= 0) {
+    if (!Number.isInteger(stock) || stock <= 0) {
       window.alert('Este producto no tiene unidades disponibles.')
       return
     }
 
-    const existing = cart.find(
-      (item) => item.id === product.id
+    const carritoActual = cartRef.current
+
+    const existing = carritoActual.find(
+      (item) => String(item.id) === String(product.id)
     )
 
     const cantidadActual = existing
       ? Number(existing.quantity)
       : 0
 
-    if (cantidadActual >= stock) {
+    if (cantidadActual + 1 > stock) {
       window.alert(
-        `No puedes agregar más unidades. Solo hay ${stock} disponibles.`
+        `¡Stock máximo alcanzado! No puedes agregar más unidades. Solo hay ${stock} disponibles.`
       )
       return
     }
 
+    let nuevoCarrito
+
     if (existing) {
-      setCart((currentCart) =>
-        currentCart.map((item) =>
-          item.id === product.id
-            ? {
-                ...item,
-                ...product,
-                quantity: Number(item.quantity) + 1,
-              }
-            : item
-        )
+      nuevoCarrito = carritoActual.map((item) =>
+        String(item.id) === String(product.id)
+          ? {
+              ...item,
+              ...product,
+              quantity: cantidadActual + 1,
+            }
+          : item
       )
     } else {
-      setCart((currentCart) => [
-        ...currentCart,
+      nuevoCarrito = [
+        ...carritoActual,
         { ...product, quantity: 1 },
-      ])
+      ]
     }
+
+    actualizarCarrito(nuevoCarrito)
   }
 
   // ELIMINAR PRODUCTO
   const removeFromCart = (id) => {
-    setCart((currentCart) =>
-      currentCart.filter((item) => item.id !== id)
+    const nuevoCarrito = cartRef.current.filter(
+      (item) => String(item.id) !== String(id)
     )
+
+    actualizarCarrito(nuevoCarrito)
   }
 
   // ACTUALIZAR CANTIDAD VALIDANDO EL STOCK
@@ -74,13 +90,17 @@ export function CartProvider({ children }) {
 
     if (!Number.isInteger(cantidad) || cantidad < 1) return
 
-    const producto = cart.find((item) => item.id === id)
+    const carritoActual = cartRef.current
+
+    const producto = carritoActual.find(
+      (item) => String(item.id) === String(id)
+    )
 
     if (!producto) return
 
     const stock = Number(producto.stock)
 
-    if (!Number.isFinite(stock) || stock <= 0) {
+    if (!Number.isInteger(stock) || stock <= 0) {
       window.alert('Este producto ya no tiene unidades disponibles.')
       return
     }
@@ -89,29 +109,22 @@ export function CartProvider({ children }) {
       window.alert(
         `No puedes comprar ${cantidad} unidades. Solo hay ${stock} disponibles.`
       )
-
-      setCart((currentCart) =>
-        currentCart.map((item) =>
-          item.id === id
-            ? { ...item, quantity: stock }
-            : item
-        )
-      )
-
       return
     }
 
-    setCart((currentCart) =>
-      currentCart.map((item) =>
-        item.id === id
-          ? { ...item, quantity: cantidad }
-          : item
-      )
+    const nuevoCarrito = carritoActual.map((item) =>
+      String(item.id) === String(id)
+        ? { ...item, quantity: cantidad }
+        : item
     )
+
+    actualizarCarrito(nuevoCarrito)
   }
 
   // VACIAR CARRITO
-  const clearCart = () => setCart([])
+  const clearCart = () => {
+    actualizarCarrito([])
+  }
 
   const totalItems = cart.reduce(
     (total, item) => total + Number(item.quantity),
