@@ -56,6 +56,12 @@ export default function ChatBot() {
 
   const en = language === 'en'
 
+  // AuthContext valida el token contra /auth/perfil y descarta cuentas inactivas.
+  // Exigimos además usuario y token para no confiar solo en un estado visual.
+  const puedeUsarChat = Boolean(
+    isAuthenticated && !loadingAuth && token && user
+  )
+
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
   const [escribiendo, setEscribiendo] = useState(false)
@@ -79,7 +85,7 @@ export default function ChatBot() {
 
   // CARGAR PRODUCTOS Y SERVICIOS SOLO PARA USUARIOS AUTENTICADOS
   useEffect(() => {
-    if (!isAuthenticated || loadingAuth) {
+    if (!puedeUsarChat) {
       setProductos([])
       setServicios([])
       return
@@ -108,12 +114,12 @@ export default function ChatBot() {
     }
 
     cargarDatos()
-  }, [isAuthenticated, loadingAuth])
+  }, [puedeUsarChat])
 
   // CERRAR Y LIMPIAR EL CHAT CUANDO SE CIERRA LA SESIÓN.
   // AL INICIAR SESIÓN, MOSTRAR UNA BIENVENIDA CON EL NOMBRE DEL USUARIO.
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!puedeUsarChat) {
       setAbierto(false)
       setTexto('')
       setEscribiendo(false)
@@ -135,7 +141,7 @@ export default function ChatBot() {
         texto: bienvenida(en, user?.name),
       },
     ])
-  }, [isAuthenticated, user?.id])
+  }, [puedeUsarChat, user?.id, en, user?.name])
 
   // MANTENER EL CHAT EN EL ÚLTIMO MENSAJE
   useEffect(() => {
@@ -156,7 +162,7 @@ export default function ChatBot() {
 
   // CONSULTAR PEDIDOS DEL CLIENTE AUTENTICADO
   const consultarPedidos = async (consulta) => {
-    if (!isAuthenticated || !token || user?.role !== 'cliente') {
+    if (!puedeUsarChat || user?.role !== 'cliente') {
       return t(
         'Para consultar tus pedidos debes iniciar sesión con una cuenta de cliente. 💗',
         'To check your orders, you must sign in with a customer account. 💗'
@@ -264,7 +270,7 @@ export default function ChatBot() {
   const enviarMensaje = (contenido) => {
     const consulta = contenido.trim()
 
-    if (!isAuthenticated || loadingAuth || !consulta || escribiendo) return
+    if (!puedeUsarChat || !consulta || escribiendo) return
 
     setMensajes((actuales) => [
       ...actuales,
@@ -314,7 +320,7 @@ export default function ChatBot() {
   }
 
   // EL CHATBOT SOLO SE MUESTRA A USUARIOS CON SESIÓN ACTIVA.
-  if (!isAuthenticated || loadingAuth) return null
+  if (!puedeUsarChat) return null
 
   return (
     <>
