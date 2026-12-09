@@ -51,7 +51,7 @@ const opcionesRapidas = (en) =>
       ]
 
 export default function ChatBot() {
-  const { user, token, isAuthenticated } = useAuth()
+  const { user, token, isAuthenticated, loadingAuth } = useAuth()
   const { language } = useLanguage()
 
   const en = language === 'en'
@@ -77,8 +77,14 @@ export default function ChatBot() {
 
   const t = (es, english) => (en ? english : es)
 
-  // CARGAR PRODUCTOS Y SERVICIOS REALES
+  // CARGAR PRODUCTOS Y SERVICIOS SOLO PARA USUARIOS AUTENTICADOS
   useEffect(() => {
+    if (!isAuthenticated || loadingAuth) {
+      setProductos([])
+      setServicios([])
+      return
+    }
+
     const cargarDatos = async () => {
       try {
         const [respuestaProductos, respuestaServicios] =
@@ -102,7 +108,34 @@ export default function ChatBot() {
     }
 
     cargarDatos()
-  }, [])
+  }, [isAuthenticated, loadingAuth])
+
+  // CERRAR Y LIMPIAR EL CHAT CUANDO SE CIERRA LA SESIÓN.
+  // AL INICIAR SESIÓN, MOSTRAR UNA BIENVENIDA CON EL NOMBRE DEL USUARIO.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setAbierto(false)
+      setTexto('')
+      setEscribiendo(false)
+      setContextoAnterior(null)
+
+      if (temporizadorRef.current) {
+        clearTimeout(temporizadorRef.current)
+        temporizadorRef.current = null
+      }
+
+      setMensajes([])
+      return
+    }
+
+    setMensajes([
+      {
+        id: `${Date.now()}-bienvenida`,
+        tipo: 'bot',
+        texto: bienvenida(en, user?.name),
+      },
+    ])
+  }, [isAuthenticated, user?.id])
 
   // MANTENER EL CHAT EN EL ÚLTIMO MENSAJE
   useEffect(() => {
@@ -231,7 +264,7 @@ export default function ChatBot() {
   const enviarMensaje = (contenido) => {
     const consulta = contenido.trim()
 
-    if (!consulta || escribiendo) return
+    if (!isAuthenticated || loadingAuth || !consulta || escribiendo) return
 
     setMensajes((actuales) => [
       ...actuales,
@@ -279,6 +312,9 @@ export default function ChatBot() {
       },
     ])
   }
+
+  // EL CHATBOT SOLO SE MUESTRA A USUARIOS CON SESIÓN ACTIVA.
+  if (!isAuthenticated || loadingAuth) return null
 
   return (
     <>
