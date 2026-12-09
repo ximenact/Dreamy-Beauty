@@ -17,49 +17,110 @@ export function CartProvider({ children }) {
     localStorage.setItem('dreamy-beauty-cart', JSON.stringify(cart))
   }, [cart])
 
+  // AGREGAR PRODUCTO VALIDANDO EL STOCK
   const addToCart = (product) => {
-    setCart((currentCart) => {
-      const existing = currentCart.find(
-        (item) => item.id === product.id
-      )
+    const stock = Number(product.stock)
 
-      if (existing) {
-        return currentCart.map((item) =>
+    if (!Number.isFinite(stock) || stock <= 0) {
+      window.alert('Este producto no tiene unidades disponibles.')
+      return
+    }
+
+    const existing = cart.find(
+      (item) => item.id === product.id
+    )
+
+    const cantidadActual = existing
+      ? Number(existing.quantity)
+      : 0
+
+    if (cantidadActual >= stock) {
+      window.alert(
+        `No puedes agregar más unidades. Solo hay ${stock} disponibles.`
+      )
+      return
+    }
+
+    if (existing) {
+      setCart((currentCart) =>
+        currentCart.map((item) =>
           item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? {
+                ...item,
+                ...product,
+                quantity: Number(item.quantity) + 1,
+              }
             : item
         )
-      }
-
-      return [...currentCart, { ...product, quantity: 1 }]
-    })
+      )
+    } else {
+      setCart((currentCart) => [
+        ...currentCart,
+        { ...product, quantity: 1 },
+      ])
+    }
   }
 
+  // ELIMINAR PRODUCTO
   const removeFromCart = (id) => {
     setCart((currentCart) =>
       currentCart.filter((item) => item.id !== id)
     )
   }
 
+  // ACTUALIZAR CANTIDAD VALIDANDO EL STOCK
   const updateQuantity = (id, quantity) => {
-    if (quantity < 1) return
+    const cantidad = Number(quantity)
+
+    if (!Number.isInteger(cantidad) || cantidad < 1) return
+
+    const producto = cart.find((item) => item.id === id)
+
+    if (!producto) return
+
+    const stock = Number(producto.stock)
+
+    if (!Number.isFinite(stock) || stock <= 0) {
+      window.alert('Este producto ya no tiene unidades disponibles.')
+      return
+    }
+
+    if (cantidad > stock) {
+      window.alert(
+        `No puedes comprar ${cantidad} unidades. Solo hay ${stock} disponibles.`
+      )
+
+      setCart((currentCart) =>
+        currentCart.map((item) =>
+          item.id === id
+            ? { ...item, quantity: stock }
+            : item
+        )
+      )
+
+      return
+    }
 
     setCart((currentCart) =>
       currentCart.map((item) =>
-        item.id === id ? { ...item, quantity } : item
+        item.id === id
+          ? { ...item, quantity: cantidad }
+          : item
       )
     )
   }
 
+  // VACIAR CARRITO
   const clearCart = () => setCart([])
 
   const totalItems = cart.reduce(
-    (total, item) => total + item.quantity,
+    (total, item) => total + Number(item.quantity),
     0
   )
 
   const totalPrice = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) =>
+      total + Number(item.price) * Number(item.quantity),
     0
   )
 

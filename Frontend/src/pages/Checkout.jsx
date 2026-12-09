@@ -23,7 +23,6 @@ import {
   ClipboardCheck,
   ReceiptText,
   CalendarDays,
-  Clock3,
 } from 'lucide-react'
 
 import { useCart } from '../context/useCart'
@@ -176,7 +175,6 @@ const Checkout = () => {
     invoice: isEnglish ? 'Purchase receipt' : 'Comprobante de compra',
     registered: isEnglish ? 'Order registered' : 'Pedido registrado',
     customer: isEnglish ? 'Customer' : 'Cliente',
-    address: isEnglish ? 'Address' : 'Dirección',
     phoneLabel: isEnglish ? 'Phone' : 'Teléfono',
     thankYou: isEnglish
       ? 'Thank you for choosing Dreamy Beauty.'

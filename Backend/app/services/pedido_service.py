@@ -79,6 +79,10 @@ def crear_pedido(db: Session, usuario, datos):
             costo_envio=costo_envio,
             metodo_pago=metodo_pago
         )
+
+    except HTTPException:
+        raise
+
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -177,6 +181,7 @@ def actualizar_estado_pedido(
             pedido,
             nuevo_estado
         )
+
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
